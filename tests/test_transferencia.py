@@ -99,3 +99,30 @@ def test_ct06_transferencia_acima_do_saldo(
         assert not concluida, detalhe
         assert depois_origem == antes_origem, detalhe
         assert depois_destino == antes_destino, detalhe
+
+@pytest.mark.parametrize(
+    "valor, nome",
+    [("abc", "texto"), ("10abc", "numero_com_letras"), ("", "vazio")],
+    ids=["texto", "numero_com_letras", "vazio"],
+)
+def test_ct07_transferencia_valor_nao_numerico(
+    driver, base_url, cliente_com_duas_contas, valor, nome
+):
+    origem, destino = cliente_com_duas_contas
+    contas = ContasPage(driver, base_url)
+    antes_origem, antes_destino = _saldos(contas, origem, destino)
+
+    pagina = TransferPage(driver, base_url).abrir()
+    pagina.transferir(origem, destino, valor)
+    concluida = pagina.concluida()
+    mensagem = pagina.mensagem()  # ler ANTES de mudar de tela
+    print_tela(driver, f"ct07_valor_{nome}")  # evidencia da resposta do site, mesmo se recusar
+
+    depois_origem, depois_destino = _saldos(contas, origem, destino)
+    detalhe = (
+        f"valor {valor!r}: mensagem={mensagem!r}; "
+        f"origem {antes_origem}->{depois_origem}; destino {antes_destino}->{depois_destino}"
+    )
+    assert not concluida, detalhe
+    assert depois_origem == antes_origem, detalhe
+    assert depois_destino == antes_destino, detalhe
